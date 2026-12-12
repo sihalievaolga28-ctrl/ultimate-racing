@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Ultimate Racing 3D Championship</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#07101b;color:#fff;font-family:Arial,sans-serif}#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;inset:0;display:none;pointer-events:none}.panel{background:#0b172bdc;border:1px solid #ffffff24;border-radius:14px;backdrop-filter:blur(8px);box-shadow:0 8px 24px #0006}
+#stats{position:absolute;top:12px;left:12px;display:flex;gap:7px}.stat{padding:9px 12px;min-width:76px}.label{font-size:9px;color:#9eb4cd;letter-spacing:1px}.value{font-size:20px;font-weight:900;margin-top:3px}
+#mapbox{position:absolute;right:12px;top:12px;padding:5px}#map{width:140px;height:140px;display:block}
+#bottom{position:absolute;left:12px;bottom:12px;padding:9px 12px;color:#b8c8dc;font-size:11px}
+#steer{position:absolute;left:12px;bottom:15px;display:flex;gap:8px;pointer-events:auto}#pedals{position:absolute;right:12px;bottom:15px;display:flex;gap:8px;align-items:end;pointer-events:auto}
+.ctrl{width:62px;height:62px;border:1px solid #ffffff40;border-radius:50%;background:#172b46eF;color:white;font-size:22px;font-weight:bold;touch-action:none}.ctrl:active,.ctrl.on{background:#078bc4}.gas{width:76px;height:76px;background:#087e59;font-size:12px}.nitro{width:56px;height:56px;background:#a65d13;font-size:10px}
+#banner{position:absolute;top:34%;left:50%;transform:translate(-50%,-50%);font-size:clamp(34px,9vw,90px);font-weight:1000;text-align:center;text-shadow:0 5px 25px #000;display:none}#banner small{display:block;font-size:15px;color:#d4e5f7}
+#menu{position:fixed;inset:0;z-index:5;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 75% 15%,#145275aa,transparent 45%),linear-gradient(135deg,#040a13f2,#0b1b30f2)}
+.box{width:min(900px,94vw);max-height:92vh;overflow:auto;padding:clamp(20px,4vw,38px);border:1px solid #ffffff26;border-radius:23px;background:#081626ed;box-shadow:0 25px 80px #000b}
+.logo{font-size:clamp(35px,7vw,65px);font-weight:1000;line-height:.9;letter-spacing:-3px}.logo span{color:#25baff}.tag{color:#9bb2cb;letter-spacing:3px;font-size:10px;margin:12px 0 25px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.primary,.secondary{width:100%;padding:14px 16px;border-radius:11px;font-weight:900;letter-spacing:1px;border:0;margin:4px 0}.primary{background:linear-gradient(90deg,#00a9e8,#0875c5);color:white}.secondary{background:#172a42;color:#dcecff;border:1px solid #ffffff1b}
+.info{padding:15px;background:#102139;border-radius:13px;color:#b9c9dd;font-size:13px;line-height:1.55}.info b{color:#fff}
+#garage,#tracks,#champ{display:none;margin-top:13px;grid-template-columns:repeat(2,1fr);gap:8px}
+.choice{padding:12px;background:#14253b;border:1px solid #ffffff24;border-radius:11px;color:#fff;text-align:left}.choice b{display:block}.choice small{color:#a7bad0}
+.footer{font-size:10px;color:#6e88a6;margin-top:17px}
+@media(max-width:620px){.grid{grid-template-columns:1fr}.info{display:none}#map{width:105px;height:105px}.stat{min-width:63px;padding:7px}.value{font-size:17px}.label{font-size:8px}.ctrl{width:52px;height:52px}.gas{width:65px;height:65px}.nitro{width:48px;height:48px}#bottom{display:none}#garage,#tracks,#champ{grid-template-columns:1fr 1fr}}
+</style></head><body>
+<div id="game"></div><div id="hud">
+<div id="stats"><div class="panel stat"><div class="label">СКОРОСТЬ</div><div class="value"><span id="speed">0</span><small style="font-size:9px"> км/ч</small></div></div><div class="panel stat"><div class="label">КРУГ</div><div class="value" id="lap">1/3</div></div><div class="panel stat"><div class="label">МЕСТО</div><div class="value" id="place">1/4</div></div><div class="panel stat"><div class="label">СОСТОЯНИЕ</div><div class="value" id="health">100%</div></div></div>
+<div id="mapbox" class="panel"><canvas id="map" width="220" height="220"></canvas></div>
+<div id="bottom" class="panel">W/↑ газ · S/↓ тормоз · A/D поворот · Shift нитро</div>
+<div id="steer"><button class="ctrl" id="left">◀</button><button class="ctrl" id="right">▶</button></div><div id="pedals"><button class="ctrl nitro" id="nitro">N₂O</button><button class="ctrl" id="brake">▼</button><button class="ctrl gas" id="gas">ГАЗ</button></div>
+<div id="banner"></div></div>
+<div id="menu"><div class="box"><div class="logo">ULTIMATE<br><span>RACING 3D</span></div><div class="tag">CHAMPIONSHIP · DRIVE · WIN</div>
+<div class="grid"><div><button class="primary" id="race">НАЧАТЬ ЧЕМПИОНАТ</button><button class="secondary" id="trackBtn">ВЫБРАТЬ ТРАССУ</button><button class="secondary" id="garageBtn">ГАРАЖ И МАШИНЫ</button><button class="secondary" id="champBtn">МОЙ ЧЕМПИОНАТ</button><div id="tracks"></div><div id="garage"></div><div id="champ"></div></div>
+<div class="info"><b>НОВОЕ В ЭТОЙ ВЕРСИИ</b><br>• Столкновения и повреждения кузова<br>• Боты обгоняют и меняют траекторию<br>• Три разные трассы<br>• Обратный отсчёт перед стартом<br>• Чемпионат из гонок с очками и наградами<br>• Мини-карта и мобильное управление<br><br><b>ПОДСКАЗКА</b><br>Не срезай повороты и избегай столкновений: повреждения снижают максимальную скорость. За нитро отвечают Shift или кнопка N₂O.</div></div>
+<div class="footer">Игровой прототип. Для 3D-графики требуется интернет. Прогресс хранится в браузере.</div></div></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+const $=id=>document.getElementById(id);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91c8e5);scene.fog=new THREE.Fog(0x91c8e5,190,650);
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,1300);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;$('game').appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdff4ff,0x50613c,2));let sun=new THREE.DirectionalLight(0xfff0d8,3);sun.position.set(-100,150,90);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const material=(c,r=.7,m=0)=>new THREE.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+const grass=material(0x477a43),asphalt=material(0x292f36,.95),white=material(0xf2f2eb),dark=material(0x111820,.35,.35);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(1200,1200),grass);floor.rotation.x=-Math.PI/2;floor.position.y=-.7;floor.receiveShadow=true;scene.add(floor);
+const tracks=[
+ {name:'GREEN VALLEY',desc:'Лесные холмы · средняя сложность',pts:[[-150,-105],[-75,-135],[35,-138],[130,-100],[160,-35],[145,45],[95,112],[15,145],[-75,130],[-145,75],[-170,5],[-160,-65]]},
+ {name:'DESERT RUN',desc:'Пустыня · длинные прямые',pts:[[-180,-80],[-70,-145],[65,-135],[175,-70],[155,35],[85,140],[-55,155],[-170,75],[-195,-5]]},
+ {name:'COASTLINE',desc:'Побережье · техничные повороты',pts:[[-155,-120],[-45,-150],[75,-110],[160,-30],[115,40],[165,115],[40,150],[-65,110],[-160,55],[-110,-10]]}
+];
+let trackIndex=0,curve,centers=[],tangents=[],trackLength=1,trackWidth=19;
+function buildTrack(idx){while(scene.children.length>0){let o=scene.children[0];scene.remove(o)}scene.add(new THREE.HemisphereLight(0xdff4ff,0x50613c,2));scene.add(sun);scene.add(floor);
+let data=tracks[idx];curve=new THREE.CatmullRomCurve3(data.pts.map(p=>new THREE.Vector3(p[0],0,p[1])),true,'catmullrom',.2);trackLength=curve.getLength();let count=600;centers=[];tangents=[];let v=[],ix=[];
+for(let i=0;i<count;i++){let c=curve.getPointAt(i/count),t=curve.getTangentAt(i/count).normalize();centers.push(c);tangents.push(t);let n=new THREE.Vector3(-t.z,0,t.x);for(let s of [-1,1]){let p=c.clone().addScaledVector(n,s*trackWidth/2);v.push(p.x,.02,p.z)}}
+for(let i=0;i<count;i++){let a=i*2,b=a+1,c=((i+1)%count)*2,d=c+1;ix.push(a,c,b,b,c,d)}
+let g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(ix);g.computeVertexNormals();let road=new THREE.Mesh(g,asphalt);road.receiveShadow=true;scene.add(road);
+for(let side of [-1,1]){let ev=[];centers.forEach((c,i)=>{let n=new THREE.Vector3(-tangents[i].z,0,tangents[i].x);let p=c.clone().addScaledVector(n,side*(trackWidth/2+.5));ev.push(p.x,.08,p.z)});let eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ev,3));scene.add(new THREE.LineLoop(eg,new THREE.LineBasicMaterial({color:0xffffff})))}
+for(let i=0;i<count;i+=15){let c=centers[i],t=tangents[i],d=new THREE.Mesh(new THREE.BoxGeometry(.4,.04,3),white);d.position.set(c.x,.09,c.z);d.rotation.y=Math.atan2(t.x,t.z);scene.add(d)}
+let sc=centers[0],st=tangents[0],gate=new THREE.Mesh(new THREE.BoxGeometry(trackWidth,.12,1.5),white);gate.position.set(sc.x,.12,sc.z);gate.rotation.y=Math.atan2(st.x,st.z);scene.add(gate);
+let treeMat=material(idx===1?0x99713e:idx===2?0x277d78:0x286d3b);for(let i=0;i<190;i++){let c=curve.getPointAt(Math.random()),t=curve.getTangentAt(Math.random()),n=new THREE.Vector3(-t.z,0,t.x),p=c.clone().addScaledVector(n,(Math.random()<.5?-1:1)*(21+Math.random()*65));let trunk=new THREE.Mesh(new THREE.CylinderGeometry(.3,.48,3.8,7),material(0x61452d));trunk.position.set(p.x,1.4,p.z);trunk.castShadow=true;scene.add(trunk);let crown=new THREE.Mesh(new THREE.ConeGeometry(3+Math.random()*2,7,7),treeMat);crown.position.set(p.x,5.5,p.z);crown.castShadow=true;scene.add(crown)}
+}
+function makeCar(color){let group=new THREE.Group(),paint=new THREE.MeshPhysicalMaterial({color,metalness:.65,roughness:.22,clearcoat:1});function add(geo,mat,x,y,z){let m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;group.add(m);return m}
+add(new THREE.BoxGeometry(2.35,.65,4.7),paint,0,.85,0);add(new THREE.BoxGeometry(2.15,.22,1.35),paint,0,1.18,-1.35);add(new THREE.BoxGeometry(1.7,.72,2.1),material(0x182b3a,.16,.4),0,1.48,.15);add(new THREE.BoxGeometry(1.6,.12,1.8),paint,0,1.87,.15);add(new THREE.BoxGeometry(2.25,.25,.25),dark,0,.62,-2.35);
+for(let x of [-1.22,1.22])for(let z of [-1.5,1.5]){let w=add(new THREE.CylinderGeometry(.48,.48,.34,20),dark,x,.52,z);w.rotation.z=Math.PI/2;let hub=add(new THREE.CylinderGeometry(.22,.22,.36,16),material(0xb9c4ce,.25,.8),x,.52,z);hub.rotation.z=Math.PI/2}
+for(let x of [-.78,.78])add(new THREE.BoxGeometry(.45,.16,.08),material(0xe4f8ff,.2),x,1.05,-2.38);
+return group}
+let player=makeCar(0x11aaff);scene.add(player);let bots=[0xff3d35,0xffc21b,0x9b66ff].map(c=>{let mesh=makeCar(c);scene.add(mesh);return {mesh,t:0,speed:38,lane:0,damage:0}});
+const cars=[{name:'STARTER GT',price:0,color:0x11aaff,max:75,acc:36},{name:'STREET RS',price:1200,color:0x19c77a,max:86,acc:40},{name:'VIPER X',price:2800,color:0xe83232,max:96,acc:43},{name:'PHANTOM',price:6000,color:0x8a6cff,max:106,acc:47},{name:'HYPER GT',price:12000,color:0xffbd21,max:118,acc:52},{name:'DARK BEAST',price:22000,color:0x222a37,max:130,acc:56}];
+const key='ultimate_championship_save';let save={money:0,car:0,owned:[0],round:0,points:0,wins:0};try{save={...save,...JSON.parse(localStorage.getItem(key)||'{}')}}catch(e){}function persist(){localStorage.setItem(key,JSON.stringify(save))}
+let active=false,gameState='menu',speed=0,progress=0,lap=1,damage=0,nitro=100,steer=0,lateral=0,rank=1,keys={},countdown=0,collisionCooldown=0,prevProgress=0;
+function positionAt(obj,t,offset=0){let tt=((t%1)+1)%1,c=curve.getPointAt(tt),tan=curve.getTangentAt(tt),n=new THREE.Vector3(-tan.z,0,tan.x);c.addScaledVector(n,offset);obj.position.set(c.x,.1,c.z);obj.rotation.y=Math.atan2(tan.x,tan.z)}
+function setupCars(){scene.remove(player);player=makeCar(cars[save.car].color);scene.add(player);bots.forEach(b=>{if(b.mesh.parent)scene.remove(b.mesh);b.mesh=makeCar([0xff3d35,0xffc21b,0x9b66ff][bots.indexOf(b)]);scene.add(b.mesh)})}
+function renderGarage(){let e=$('garage');e.style.display='grid';e.innerHTML='';cars.forEach((c,i)=>{let owned=save.owned.includes(i),b=document.createElement('button');b.className='choice';b.innerHTML=`<b>${c.name}</b><small>${owned?'КУПЛЕНА':c.price+' $'} · ${c.max} км/ч<br>${save.car===i?'ВЫБРАНА':owned?'Выбрать':'Купить'}</small>`;b.onclick=()=>{if(owned){save.car=i;persist();setupCars();renderGarage()}else if(save.money>=c.price){save.money-=c.price;save.owned.push(i);save.car=i;persist();setupCars();renderGarage()}else alert('Не хватает игровых денег. Займи призовое место!')};e.appendChild(b)})}
+$('garageBtn').onclick=()=>{$('tracks').style.display='none';$('champ').style.display='none';$('garage').style.display=$('garage').style.display==='grid'?'none':'grid';renderGarage()};
+$('trackBtn').onclick=()=>{$('garage').style.display='none';$('champ').style.display='none';let e=$('tracks');e.style.display=e.style.display==='grid'?'none':'grid';e.innerHTML='';tracks.forEach((t,i)=>{let b=document.createElement('button');b.className='choice';b.innerHTML=`<b>${t.name}</b><small>${t.desc}${i===trackIndex?' · ВЫБРАНА':''}</small>`;b.onclick=()=>{trackIndex=i;buildTrack(i);e.style.display='none'};e.appendChild(b)})};
+$('champBtn').onclick=()=>{$('garage').style.display='none';$('tracks').style.display='none';let e=$('champ');e.style.display=e.style.display==='grid'?'none':'grid';e.innerHTML=`<div class="choice"><b>Очки чемпионата</b><small>${save.points}</small></div><div class="choice"><b>Победы</b><small>${save.wins}</small></div><div class="choice"><b>Деньги</b><small>${save.money} $</small></div><div class="choice"><b>Гонка</b><small>${save.round+1} из 9</small></div>`};
+function beginRace(){setupCars();progress=0;speed=0;damage=0;nitro=100;lateral=0;lap=1;rank=1;collisionCooldown=0;bots.forEach((b,i)=>{b.t=-(i+1)*.006;b.speed=35+Math.random()*8;b.lane=(i-1)*4;b.damage=0;positionAt(b.mesh,b.t,b.lane)});positionAt(player,0,0);$('menu').style.display='none';$('hud').style.display='block';gameState='countdown';countdown=3.6;$('banner').style.display='block'}
+$('race').onclick=beginRace;
+addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+function hold(id,k){let b=$(id),on=e=>{e.preventDefault();keys[k]=true;b.classList.add('on')},off=()=>{keys[k]=false;b.classList.remove('on')};b.addEventListener('pointerdown',on);['pointerup','pointercancel','pointerleave'].forEach(x=>b.addEventListener(x,off))}
+hold('left','a');hold('right','d');hold('gas','w');hold('brake','s');hold('nitro','shift');
+const map=$('map'),ctx=map.getContext('2d');function drawMap(){ctx.clearRect(0,0,220,220);ctx.fillStyle='#0a1727';ctx.fillRect(0,0,220,220);ctx.beginPath();centers.forEach((p,i)=>{let x=110+p.x*.52,y=110+p.z*.52;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.closePath();ctx.strokeStyle='#71859a';ctx.lineWidth=15;ctx.stroke();ctx.strokeStyle='#e2eaf2';ctx.lineWidth=1.4;ctx.stroke();function dot(t,c){let p=curve.getPointAt(((t%1)+1)%1);ctx.fillStyle=c;ctx.beginPath();ctx.arc(110+p.x*.52,110+p.z*.52,5,0,7);ctx.fill()}dot(progress,'#18c5ff');bots.forEach(b=>dot(b.t,'#ff574d'))}
+function endRace(){active=false;gameState='finished';let reward=rank===1?1600:rank===2?850:rank===3?450:150;let points=[15,12,10,8][rank-1];save.money+=reward;save.points+=points;save.round++;if(rank===1)save.wins++;persist();$('banner').innerHTML=`ФИНИШ!<small>Место ${rank}/4 · +${points} очков · +${reward} $</small><button class="primary" id="again" style="display:block;width:230px;margin:20px auto 0">СЛЕДУЮЩАЯ ГОНКА</button><button class="secondary" id="back" style="display:block;width:230px;margin:8px auto">В МЕНЮ</button>`;$('banner').style.display='block';$('again').onclick=()=>{trackIndex=(trackIndex+1)%tracks.length;buildTrack(trackIndex);beginRace()};$('back').onclick=()=>{$('hud').style.display='none';$('menu').style.display='flex';$('banner').style.display='none';gameState='menu'}}
+function updateBots(dt){bots.forEach((b,i)=>{let ahead=progress-b.t;let target=39+(i*2)+(Math.sin(b.t*22+i)*2);if(ahead>.025)target+=6;if(ahead<-.02)target-=3;
+let playerT=((progress%1)+1)%1,dist=Math.abs((((playerT-b.t+.5)%1)+1)%1-.5);let near=dist<.018;
+if(near){b.lane+=(i%2===0?1:-1)*dt*5;b.lane=THREE.MathUtils.clamp(b.lane,-6,6)}else b.lane=THREE.MathUtils.damp(b.lane,(i-1)*4,2,dt);
+b.speed=THREE.MathUtils.damp(b.speed,target,1.2,dt);b.t+=b.speed/3.6*dt/trackLength;positionAt(b.mesh,b.t,b.lane)})}
+function collisionCheck(){if(collisionCooldown>0)return;let p=player.position;for(let b of bots){if(p.distanceTo(b.mesh.position)<2.9){collisionCooldown=1.1;damage=Math.min(100,damage+14);speed=Math.max(0,speed-16);let dir=player.position.clone().sub(b.mesh.position).normalize();lateral+=dir.x*2.2;break}}}
+let last=performance.now();function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;
+if(gameState==='countdown'){countdown-=dt;let n=Math.ceil(countdown);$('banner').innerHTML=n>0?n:'СТАРТ!';if(countdown<=0){gameState='racing';$('banner').style.display='none'} }
+if(gameState==='racing'){
+let car=cars[save.car],throttle=keys.w||keys.arrowup,brake=keys.s||keys.arrowdown,turn=(keys.a||keys.arrowleft?1:0)-(keys.d||keys.arrowright?1:0),boost=keys.shift&&nitro>0&&throttle;
+let max=car.max*(1-damage*.0045),target=max*(boost?1.27:1);if(throttle)speed+=car.acc*dt*(boost?1.5:1);else speed-=10*dt;if(brake)speed-=65*dt;speed=THREE.MathUtils.clamp(speed,0,target);if(boost)nitro=Math.max(0,nitro-32*dt);else nitro=Math.min(100,nitro+7*dt);
+steer=THREE.MathUtils.damp(steer,turn,7,dt);let tangent=curve.getTangentAt((progress%1+1)%1),normal=new THREE.Vector3(-tangent.z,0,tangent.x);let grip=THREE.MathUtils.lerp(3.2,8.5,speed/Math.max(1,car.max));lateral+=steer*(speed/3.6)*dt*1.25;lateral*=Math.exp(-grip*dt);let off=Math.abs(lateral)>trackWidth/2-1;if(off)speed=Math.max(0,speed-25*dt);
+progress+=speed/3.6*dt/trackLength;let t=((progress%1)+1)%1,c=curve.getPointAt(t),tan=curve.getTangentAt(t);c.addScaledVector(new THREE.Vector3(-tan.z,0,tan.x),lateral);player.position.set(c.x,.1,c.z);player.rotation.y=Math.atan2(tan.x,tan.z)+steer*.13;
+updateBots(dt);collisionCheck();collisionCooldown=Math.max(0,collisionCooldown-dt);
+let score=progress;rank=1+bots.filter(b=>b.t>score).length;lap=Math.floor(progress)+1;$('lap').textContent=Math.min(lap,3)+'/3';$('place').textContent=rank+'/4';$('speed').textContent=Math.round(speed*1.55);$('health').textContent=(100-damage)+'%';
+let behind=new THREE.Vector3(-Math.sin(player.rotation.y)*13,7.2,-Math.cos(player.rotation.y)*13);camera.position.lerp(player.position.clone().add(behind),1-Math.exp(-4*dt));camera.lookAt(player.position.x,player.position.y+1.3,player.position.z);
+if(progress>=3)endRace();
+}
+if(gameState==='menu'||gameState==='finished'){camera.position.lerp(new THREE.Vector3(0,175,205),.012);camera.lookAt(0,0,0)}
+drawMap();renderer.render(scene,camera)}
+buildTrack(trackIndex);setupCars();requestAnimationFrame(animate);addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
